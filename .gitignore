@@ -1,18 +1,27 @@
-# Secrets and personal info
-config.py
-.env
+# PyInstaller
+build/
+dist/
+*.spec
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 venv/
 
 # Jupyter
 .ipynb_checkpoints/
 
-# Selenium Chrome profiles (contain login cookies)
+# Output
+*.png
+
+# Passwords and personal info (never commit these)
+config.py
+.env
+
+# Selenium Chrome profiles (they hold login cookies)
 chrome-profile*/
 
-# Mac
+# OS
 .DS_Store
+Thumbs.db
