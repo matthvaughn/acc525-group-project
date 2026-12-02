@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 10.2 min**
+**Total Claude time: 25.0 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -18,4 +18,13 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-02 | 10:02:07 | 10:02:25 | 0.3 | Found the cause of the analyticskit import error |
 | 2026-12-02 | 10:05:34 | 10:05:47 | 0.2 | Reviewed and pushed Matt's Saturday check |
 | 2026-12-02 | 10:06:02 | 10:06:09 | 0.1 | Pulled the latest changes |
+| 2026-12-02 | 10:04:24 | 10:06:49 | 2.4 | (Brennan) Wrote the receipt upload step: select_receipt and load_receipt (JPEG/PNG to PDF), added Pillow, tested with sample receipts |
+| 2026-12-02 | 10:24:00 | 10:25:30 | 1.5 | Pulled Matt's Saturday check and re-applied Brennan's receipt upload work on top |
+| 2026-12-02 | 10:43:40 | 10:45:20 | 1.6 | (Brennan) Limited the receipt upload step to class material: removed Pillow, copy receipts with shutil instead of converting to PDF |
 | 2026-12-02 | 17:14:41 | 17:17:54 | 3.2 | Coded Brennan's sections (Extract Text From Receipt, Annual Wrapped) from the plan and class notes, tested them with sample data (times in UTC) |
+| 2026-12-02 | 11:32:35 | 11:37:49 | 5.2 | (Brennan) Pulled the team's changes and kept Brennan's class-only version of the Brennan sections over the PR #1 code; removed Pillow and base64 |
+| 2026-12-02 | 11:41:33 | 11:42:24 | 0.8 | (Brennan) Wrote extract_text: sends the receipt to the Claude API with requests.post and reads the answer line by line; tested offline with fake API replies |
+| 2026-12-02 | 11:56:08 | 11:56:44 | 0.6 | (Brennan) Wrote categorize_items and marked where the Claude API key goes (config.py) |
+| 2026-12-02 | 12:17:10 | 12:17:22 | 0.2 | (Brennan) Checked for team changes, committed and pushed extract_text and categorize_items |
+| 2026-12-02 | 12:20:23 | 12:22:26 | 2.0 | (Brennan) Wrote confirm_categories with class pop-ups (single_input, show_message); tested with scripted answers |
+| 2026-12-02 | 12:30:10 | 12:30:38 | 0.5 | (Brennan) Checked for team changes, cleared error outputs, committed and pushed confirm_categories |

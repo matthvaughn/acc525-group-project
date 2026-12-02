@@ -2,4 +2,3 @@ analyticskit
 pandas
 matplotlib
 requests
-pillow
