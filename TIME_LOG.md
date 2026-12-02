@@ -2,10 +2,11 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 2.4 min**
+**Total Claude time: 2.5 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
 | 2026-12-01 | 13:37:22 | 13:38:01 | 0.7 | Set up the GitHub repo, README, .gitignore and this time log |
 | 2026-12-01 | 13:41:55 | 13:43:25 | 1.5 | Studied the class notebooks; set up the repo with Professor Lee's app distribution template, class-style README and coding style |
 | 2026-12-01 | 21:23:17 | 21:23:29 | 0.2 | Invited bleonar4 to the repo |
+| 2026-12-01 | 21:23:58 | 21:24:06 | 0.1 | Invited dtaylo18 to the repo |
