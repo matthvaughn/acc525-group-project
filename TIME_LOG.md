@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 12.5 min**
+**Total Claude time: 20.9 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -21,3 +21,5 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-02 | 10:04:24 | 10:06:49 | 2.4 | (Brennan) Wrote the receipt upload step: select_receipt and load_receipt (JPEG/PNG to PDF), added Pillow, tested with sample receipts |
 | 2026-12-02 | 10:24:00 | 10:25:30 | 1.5 | Pulled Matt's Saturday check and re-applied Brennan's receipt upload work on top |
 | 2026-12-02 | 10:43:40 | 10:45:20 | 1.6 | (Brennan) Limited the receipt upload step to class material: removed Pillow, copy receipts with shutil instead of converting to PDF |
+| 2026-12-02 | 17:14:41 | 17:17:54 | 3.2 | Coded Brennan's sections (Extract Text From Receipt, Annual Wrapped) from the plan and class notes, tested them with sample data (times in UTC) |
+| 2026-12-02 | 11:32:35 | 11:37:49 | 5.2 | (Brennan) Pulled the team's changes and kept Brennan's class-only version of the Brennan sections over the PR #1 code; removed Pillow and base64 |
