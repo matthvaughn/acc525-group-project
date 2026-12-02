@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 7.0 min**
+**Total Claude time: 12.5 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -18,3 +18,6 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-02 | 10:02:07 | 10:02:25 | 0.3 | Found the cause of the analyticskit import error |
 | 2026-12-02 | 10:05:34 | 10:05:47 | 0.2 | Reviewed and pushed Matt's Saturday check |
 | 2026-12-02 | 10:06:02 | 10:06:09 | 0.1 | Pulled the latest changes |
+| 2026-12-02 | 10:04:24 | 10:06:49 | 2.4 | (Brennan) Wrote the receipt upload step: select_receipt and load_receipt (JPEG/PNG to PDF), added Pillow, tested with sample receipts |
+| 2026-12-02 | 10:24:00 | 10:25:30 | 1.5 | Pulled Matt's Saturday check and re-applied Brennan's receipt upload work on top |
+| 2026-12-02 | 10:43:40 | 10:45:20 | 1.6 | (Brennan) Limited the receipt upload step to class material: removed Pillow, copy receipts with shutil instead of converting to PDF |
