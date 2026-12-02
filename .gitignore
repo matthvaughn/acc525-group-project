@@ -25,3 +25,7 @@ chrome-profile*/
 # OS
 .DS_Store
 Thumbs.db
+
+# Personal spending data (only data/README.md gets pushed)
+data/*.csv
+receipts/
