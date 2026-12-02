@@ -8,16 +8,18 @@ A budgeting app that helps the average consumer improve spending habits and spen
 
 ## Who does what
 
-| Task | Owner | File |
-| --- | --- | --- |
-| Create User Interface | Matt | `app.py` |
-| Export Data to User Interface | Matt | `app.py` |
-| Send Weekly Analysis | Matt | `weekly_email.py` |
-| Export Annual Expense "Wrapped" | Matt | `wrapped_email.py` |
-| Extract Text From Receipt | Brennan | `receipts.py` |
-| Create an Annual Expense "Wrapped" | Brennan | `wrapped.py` |
-| Analyze and Visualize Data | David | `analysis.py` |
-| Create Savings Tracker | David | `savings.py` |
+Every task is a section in `Group Project.ipynb`.
+
+| Task | Owner |
+| --- | --- |
+| Create User Interface | Matt |
+| Export Data to User Interface | Matt |
+| Send Weekly Analysis | Matt |
+| Export Annual Expense "Wrapped" | Matt |
+| Extract Text From Receipt | Brennan |
+| Create an Annual Expense "Wrapped" | Brennan |
+| Analyze and Visualize Data | David |
+| Create Savings Tracker | David |
 
 ## Tasks
 
@@ -97,14 +99,15 @@ A budgeting app that helps the average consumer improve spending habits and spen
 
 | Class topic | Where |
 | --- | --- |
-| Import, merge and clean data with pandas | `receipts.py`, `analysis.py`, `weekly_email.py` (matching receipts to bank data) |
-| Data analysis with Matplotlib | `analysis.py`, `savings.py` |
+| Import, merge and clean data with pandas | Extract Text From Receipt, Analyze and Visualize Data, Send Weekly Analysis (matching receipts to bank data) |
+| Data analysis with Matplotlib | Analyze and Visualize Data, Create Savings Tracker |
 | Robotic process automation | Renaming and filing receipts, user input pop-ups, weekly and Wrapped emails, building the app with GitHub |
 | Web analytics (APIs) | Plaid and Claude APIs with `requests` |
 
 ## Decisions
 
-- **Reading receipts uses the Claude API.** The class PDF tool (`get_pdf`) reads form fields, not text from a photo. Instead, `receipts.py` sends the receipt to the Claude API with `requests.post`, the same way class called APIs, and gets back the date, vendor, line items and suggested categories. The same key also powers the Wrapped insights. Matt supplies the API key and will delete it after the project.
+- **Reading receipts uses the Claude API.** The class PDF tool (`get_pdf`) reads form fields, not text from a photo. Instead, the Extract Text From Receipt section sends the receipt to the Claude API with `requests.post`, the same way class called APIs, and gets back the date, vendor, line items and suggested categories. The same key also powers the Wrapped insights. Matt supplies the API key and will delete it after the project.
+- **One notebook.** The whole project is in `Group Project.ipynb`, like our class projects. Separate files are only for data, keys and building the app.
 
 ## Open questions
 

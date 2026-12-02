@@ -10,26 +10,33 @@ A budgeting app that builds expense tracking from photos of receipts. It categor
 
 ## How this repo is set up
 
-This repo follows the same steps we used in class (RPA Part 3). It uses Professor Lee's [app distribution template](https://github.com/joshlee84/app-distribution-template), so GitHub can turn our script into a double-clickable Windows and Mac app.
+This repo follows the same steps we used in class (RPA Part 3). It uses Professor Lee's [app distribution template](https://github.com/joshlee84/app-distribution-template), so GitHub can turn our code into a double-clickable Windows and Mac app.
 
-| File | What it's for | Owner |
-| --- | --- | --- |
-| `app.py` | The app window. It starts the program and calls everyone's functions. | Matt |
-| `receipts.py` | Read a receipt, categorize it and save it | Brennan |
-| `analysis.py` | Spending charts and totals | David |
-| `savings.py` | Savings score, predictor and weekly targets | David |
-| `weekly_email.py` | Saturday email and Plaid bank check | Matt |
-| `wrapped.py` | Year-end Wrapped stats and text | Brennan |
-| `wrapped_email.py` | Wrapped email and Claude API insights | Matt |
-| `data/README.md` | Column names for the shared CSV files. Read this before you code. | Everyone |
-| `config_example.py` | Template for `config.py`, where keys and passwords go | Everyone |
-| `requirements.txt` | The packages our code imports, one per line | Everyone |
-| `app.toml` | The app's name and build settings | |
-| `docs/` | The project plan | |
-| `TIME_LOG.md` | Claude's coding time | |
-| `.github/`, `scripts/`, `assets/` | Template files that build the app (don't edit) | |
+| File | What it's for |
+| --- | --- |
+| `Group Project.ipynb` | Our whole project, with one section per task |
+| `data/README.md` | Column names for the shared CSV files. Read this before you code. |
+| `config_example.py` | Template for `config.py`, where keys and passwords go |
+| `docs/` | The project plan |
+| `TIME_LOG.md` | Claude's coding time |
+| `app.py` | Copy of the notebook's code, used only to build the double-clickable app |
+| `requirements.txt` | The packages our code imports, one per line |
+| `app.toml` | The app's name and build settings |
+| `.github/`, `scripts/`, `assets/` | Template files that build the app (don't edit) |
 
-Each file has an empty function for every step in the plan. Fill in your own file's functions, and only edit someone else's file after talking to them.
+| Notebook section | Owner |
+| --- | --- |
+| Create User Interface, Export Data to User Interface | Matt |
+| Send Weekly Analysis, Export Annual Expense "Wrapped" | Matt |
+| Extract Text From Receipt, Create an Annual Expense "Wrapped" | Brennan |
+| Analyze and Visualize Data, Create Savings Tracker | David |
+
+The sections have starter functions for the plan's steps, and the user interface sections have comments for now.
+
+## Working in one notebook
+
+- Only one person edits `Group Project.ipynb` at a time. Pull, edit your section, push, then tell the group.
+- Clear the outputs before you commit (the **Clear All Outputs** button in VS Code), so no spending data ends up on GitHub.
 
 ## First-time setup
 
@@ -58,7 +65,7 @@ git commit -m "Short description of what you changed"
 git push
 ```
 
-To build the app, tag a new version (`v1.0.1`, `v1.0.2`, and so on for later builds):
+To build the app, copy the notebook's code into `app.py`, commit and push it, then tag a new version (`v1.0.1`, `v1.0.2`, and so on for later builds):
 
 ```bash
 git tag v1.0.0

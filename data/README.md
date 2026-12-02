@@ -4,20 +4,20 @@ Every task reads and writes these CSV files, so we all use the same column names
 
 ## `expenses.csv`: one row per receipt line item
 
-Written by `receipts.py`. Read by `analysis.py`, `savings.py`, `weekly_email.py` and `wrapped.py`.
+Written by the Extract Text From Receipt section. Read by the analysis, savings, weekly email and Wrapped sections.
 
 | Column | Example | Notes |
 | --- | --- | --- |
 | `date` | 2026-12-01 | Purchase date |
 | `vendor` | Costco | Store name |
 | `item` | Milk | Line item from the receipt |
-| `category` | Groceries | One of `CATEGORIES` in `receipts.py` |
+| `category` | Groceries | One of `CATEGORIES` in the notebook |
 | `amount` | 4.99 | Number, no `$` |
 | `receipt_file` | 2026-12-01 - Costco - 84.12.pdf | Saved receipt in the user's receipt folder |
 
 ## `settings.csv`: one row with the user's settings
 
-Written by `app.py` when the user enters them.
+Written by the Create User Interface section when the user enters them.
 
 | Column | Example |
 | --- | --- |
@@ -29,7 +29,7 @@ Written by `app.py` when the user enters them.
 
 ## `flagged.csv`: bank withdrawals with no matching receipt
 
-Written by `weekly_email.py`.
+Written by the Send Weekly Analysis section.
 
 | Column | Example |
 | --- | --- |
