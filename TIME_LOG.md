@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 25.0 min**
+**Total Claude time: 36.0 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -28,3 +28,6 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-02 | 12:17:10 | 12:17:22 | 0.2 | (Brennan) Checked for team changes, committed and pushed extract_text and categorize_items |
 | 2026-12-02 | 12:20:23 | 12:22:26 | 2.0 | (Brennan) Wrote confirm_categories with class pop-ups (single_input, show_message); tested with scripted answers |
 | 2026-12-02 | 12:30:10 | 12:30:38 | 0.5 | (Brennan) Checked for team changes, cleared error outputs, committed and pushed confirm_categories |
+| 2026-12-04 | 09:07:09 | 09:12:50 | 5.7 | (Brennan) Wrote save_receipt, process_receipt and load_saved_expenses with a receiptid column for David's code; tested end to end with David's functions |
+| 2026-12-04 | 09:34:20 | 09:36:28 | 2.1 | (Brennan) Added select_receipt_folder: guided pop-ups for choosing or creating the receipt folder; tested every path |
+| 2026-12-04 | 09:42:01 | 09:45:12 | 3.2 | (Brennan) Found why the receipt folder was empty (a duplicate's copy was deleted); fixed it and switched to a browse-for-folder window |
