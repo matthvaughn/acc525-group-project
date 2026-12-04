@@ -2,3 +2,4 @@ analyticskit
 pandas
 matplotlib
 requests
+ipywidgets
