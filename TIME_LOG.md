@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 36.0 min**
+**Total Claude time: 38.2 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -31,3 +31,6 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-04 | 09:07:09 | 09:12:50 | 5.7 | (Brennan) Wrote save_receipt, process_receipt and load_saved_expenses with a receiptid column for David's code; tested end to end with David's functions |
 | 2026-12-04 | 09:34:20 | 09:36:28 | 2.1 | (Brennan) Added select_receipt_folder: guided pop-ups for choosing or creating the receipt folder; tested every path |
 | 2026-12-04 | 09:42:01 | 09:45:12 | 3.2 | (Brennan) Found why the receipt folder was empty (a duplicate's copy was deleted); fixed it and switched to a browse-for-folder window |
+| 2026-12-04 | 09:52:42 | 09:53:33 | 0.8 | (Brennan) Cleared receipt outputs, committed and pushed the save step; wrote is_wrapped_day to match Matt's Saturday check |
+| 2026-12-04 | 10:15:45 | 10:16:50 | 1.1 | (Brennan) Wrote calculate_wrapped_stats and spending_identity with class pandas tools; tested on David's sample data and saved-receipt data |
+| 2026-12-04 | 10:34:39 | 10:34:59 | 0.3 | (Brennan) Committed and pushed is_wrapped_day, calculate_wrapped_stats and spending_identity |
