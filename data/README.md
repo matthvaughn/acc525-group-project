@@ -4,11 +4,12 @@ Every task reads and writes these CSV files, so we all use the same column names
 
 ## `expenses.csv`: one row per receipt line item
 
-Written by the Extract Text From Receipt section. Read by the analysis, savings, weekly email and Wrapped sections.
+Written by the Extract Text From Receipt section (`save_receipt`). Load it with `expenses = load_saved_expenses()`. Read by the analysis, savings, weekly email and Wrapped sections.
 
 | Column | Example | Notes |
 | --- | --- | --- |
 | `date` | 2026-12-01 | Purchase date |
+| `receiptid` | R1001 | Same ID on every line item from one receipt (David's analysis groups by it) |
 | `vendor` | Costco | Store name |
 | `item` | Milk | Line item from the receipt |
 | `category` | Groceries | One of `CATEGORIES` in the notebook |
