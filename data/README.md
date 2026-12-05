@@ -37,3 +37,24 @@ Written by the Send Weekly Analysis section.
 | `date` | 2026-12-03 |
 | `vendor` | Unknown Merchant |
 | `amount` | 49.99 |
+
+## `bank_transactions.csv`: every bank transaction from Plaid (the history)
+
+Written by `sync_bank_transactions` in the Send Weekly Analysis section. Each sync adds only what changed since the last one. Read by `get_bank_transactions`, the weekly check and the transaction history page in the user interface.
+
+| Column | Example | Notes |
+| --- | --- | --- |
+| `transaction_id` | 871olRVvdnto1lv3L68NHdxkgj5leetWbQvzx | Plaid's ID, used to update or remove a transaction |
+| `date` | 2026-11-23 | |
+| `name` | Uber | Store name (Plaid's `merchant_name`, or `name` when that's empty) |
+| `amount` | 6.33 | Positive = money out, negative = money in |
+| `category` | TRANSPORTATION | Plaid's category (`personal_finance_category` → `primary`) |
+
+## `plaid.csv`: the Plaid connection
+
+Written by `connect_bank` (once) and `sync_bank_transactions` (every sync). It holds a key, so never commit it.
+
+| Column | Example | Notes |
+| --- | --- | --- |
+| `access_token` | access-sandbox-… | The key to the connected bank account |
+| `cursor` | CAESJWJX… | Bookmark for where the last sync stopped (empty before the first sync) |
