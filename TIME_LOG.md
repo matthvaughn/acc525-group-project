@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 41.0 min**
+**Total Claude time: 48.4 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -36,3 +36,7 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-04 | 10:34:39 | 10:34:59 | 0.3 | (Brennan) Committed and pushed is_wrapped_day, calculate_wrapped_stats and spending_identity |
 | 2026-12-05 | 14:43:20 | 14:45:16 | 1.9 | (Brennan) Pulled team changes; added the monthly Wrapped (is_monthly_wrapped_day, month option in calculate_wrapped_stats, monthly_wrapped_stats) and noted it in the plan |
 | 2026-12-05 | 14:52:03 | 14:52:57 | 0.9 | (Brennan) Restored config_example.py, cleared outputs, committed and pushed the monthly Wrapped |
+| 2026-12-05 | 15:42:54 | 15:44:27 | 1.6 | (Brennan) Wrote wrapped_text for the yearly and monthly Wrapped; tested on sample data |
+| 2026-12-05 | 15:46:09 | 15:50:30 | 4.4 | (Brennan) Pulled Matt's Wrapped export, weekly email and demo receipt commits; committed and pushed wrapped_text |
+| 2026-12-05 | 15:51:51 | 15:52:34 | 0.7 | (Brennan) Changed wrapped_text to one "Heading: text" line per card so it works with send_wrapped_email; tested yearly and monthly |
+| 2026-12-05 | 15:53:00 | 15:53:40 | 0.7 | (Brennan) Pulled (no new changes), committed and pushed the wrapped_text fix |
