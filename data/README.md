@@ -46,7 +46,7 @@ Written by `sync_bank_transactions` in the Send Weekly Analysis section. Each sy
 | --- | --- | --- |
 | `transaction_id` | 871olRVvdnto1lv3L68NHdxkgj5leetWbQvzx | Plaid's ID, used to update or remove a transaction |
 | `date` | 2026-11-23 | |
-| `name` | Uber | Store name (Plaid's `merchant_name`, or `name` when that's empty) |
+| `vendor` | Uber | Store name (Plaid's `merchant_name`, or `name` when that's empty). Same name as the `vendor` column in `expenses.csv` |
 | `amount` | 6.33 | Positive = money out, negative = money in |
 | `category` | TRANSPORTATION | Plaid's category (`personal_finance_category` → `primary`) |
 
