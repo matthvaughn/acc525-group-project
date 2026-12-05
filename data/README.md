@@ -58,3 +58,7 @@ Written by `connect_bank` (once) and `sync_bank_transactions` (every sync). It h
 | --- | --- | --- |
 | `access_token` | access-sandbox-… | The key to the connected bank account |
 | `cursor` | CAESJWJX… | Bookmark for where the last sync stopped (empty before the first sync) |
+
+## `demo_expenses.csv`: demo receipts built from the Plaid history
+
+Written by `make_demo_expenses(year)` in the Send Weekly Analysis section, for the presentation. It has the same columns as `expenses.csv`, with one receipt (receipt IDs start with `D`) for every bank purchase in `bank_transactions.csv` that year, dated a day before the bank charge. Loan payments and transfers are skipped. A few small purchases are left without a receipt on purpose, so `flag_unmatched` has something to catch. Kept separate so it never mixes with real scanned receipts. Rebuild it any time by running the cell again.
