@@ -29,3 +29,10 @@ Thumbs.db
 # Personal spending data (only data/README.md gets pushed)
 data/*.csv
 receipts/
+
+# Kept app (kept_app/): keep the in-app icon, skip files made on each computer
+!kept_app/web/icon.png
+kept_app/Kept.app/
+kept_app/.uploads/
+kept_app/kept.log
+Added Receipts/
