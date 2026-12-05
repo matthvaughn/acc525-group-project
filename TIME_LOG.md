@@ -2,7 +2,7 @@
 
 This log tracks the time Claude (AI) spends working on this project. Each entry runs from when Claude starts on a request to when it finishes, using the computer's clock. Team members track their own coding time separately.
 
-**Total Claude time: 48.4 min**
+**Total Claude time: 50.3 min**
 
 | Date | Start | End | Minutes | What Claude did |
 | --- | --- | --- | --- | --- |
@@ -40,3 +40,4 @@ This log tracks the time Claude (AI) spends working on this project. Each entry 
 | 2026-12-05 | 15:46:09 | 15:50:30 | 4.4 | (Brennan) Pulled Matt's Wrapped export, weekly email and demo receipt commits; committed and pushed wrapped_text |
 | 2026-12-05 | 15:51:51 | 15:52:34 | 0.7 | (Brennan) Changed wrapped_text to one "Heading: text" line per card so it works with send_wrapped_email; tested yearly and monthly |
 | 2026-12-05 | 15:53:00 | 15:53:40 | 0.7 | (Brennan) Pulled (no new changes), committed and pushed the wrapped_text fix |
+| 2026-12-05 | 16:23:04 | 16:24:56 | 1.9 | (Brennan) Pulled Matt's demo receipts and real-data changes; committed and pushed the Brennan test line and file name edits |
