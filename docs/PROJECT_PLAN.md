@@ -78,6 +78,7 @@ Every task is a section in `Group Project.ipynb`.
     - Calculate the purchase that takes the largest percentage of a category
     - Calculate the month with the most expenses
     - Give the user a spending "identity" based on the results
+- On the 1st of each month, make the same Wrapped for the month that just ended (spending per day uses that month's days, and the "spending era" is the day with the most spending)
 - Print:
     - **Your year in spending:** "You spent $X this year. That's $Y per day to keep your life running—and occasionally buy snacks."
     - **Your top merchant:** "Your #1 artist was [merchant]. You spent $X there. They should probably know your name."
@@ -90,7 +91,7 @@ Every task is a section in `Group Project.ipynb`.
 
 ### Export Annual Expense "Wrapped" (Matt)
 - Format the Wrapped text into a flashy email
-- Send the Wrapped email
+- Send the Wrapped email (the year's Wrapped on December 31st, and last month's Wrapped on the 1st of each month)
 - Send an app notification
 - Create a button in the app to view or generate the Wrapped
 - Connect to the Claude API to provide 3 annual insights to improve spending habits
