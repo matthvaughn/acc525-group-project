@@ -12,61 +12,30 @@ import math
 import mimetypes
 import os
 import subprocess
-import sys
-import threading
-import time
 from datetime import date, datetime, timedelta
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 import team_functions as tf
 
-PORT = 8525
 WEB_DIR = os.path.join(tf.APP_DIR, 'web')
-UPLOAD_DIR = os.path.join(tf.APP_DIR, '.uploads')            # receipts dropped into the app wait here
+UPLOAD_DIR = os.path.join(tf.PROJECT_DIR, 'kept_app', '.uploads')   # receipts dropped into the app wait here
 DEMO_RECEIPTS_DIR = os.path.join(tf.PROJECT_DIR, 'demo_receipts')
-SETTINGS_FILE = os.path.join(tf.PROJECT_DIR, 'data', 'settings.csv')
 
 team = tf.load()
 import pandas as pd                                         # after tf.load(), which sets matplotlib up
 
-last_ping = time.time()
-
 
 # --------------------------------------------------
-# Settings (the plan's "User settings" step, saved to data/settings.csv)
+# Settings (Matt's load_settings and save_settings in the notebook, saved to data/settings.csv)
 # --------------------------------------------------
-
-def default_settings():
-    return {
-        'name': '',
-        'email': getattr(team, 'EMAIL_ADDRESS', ''),
-        'monthly_income': '3000',
-        'savings_goal': '5000',
-        'savings_deadline': f'{date.today().year}-12-31',
-        'receipt_folder': os.path.join(tf.PROJECT_DIR, 'Added Receipts'),
-        'use_demo_data': 'yes',
-        'setup_done': 'no',
-    }
-
 
 def load_settings():
-    settings = default_settings()
-    if os.path.exists(SETTINGS_FILE):
-        saved = pd.read_csv(SETTINGS_FILE, dtype=str, keep_default_na=False)
-        for column in saved.columns:
-            settings[column] = saved[column][0]
-    return settings
+    return tf.call(team, 'load_settings')[0]
 
 
 def save_settings(new_values):
-    settings = load_settings()
-    for key in default_settings():
-        if key in new_values:
-            settings[key] = str(new_values[key])
-    os.makedirs(os.path.dirname(SETTINGS_FILE), exist_ok=True)
-    pd.DataFrame([settings]).to_csv(SETTINGS_FILE, index=False)
-    return settings
+    return tf.call(team, 'save_settings', new_values)[0]
 
 
 def savings_ready(settings):
@@ -129,7 +98,7 @@ def records(frame):
     return json.loads(frame.to_json(orient='records', date_format='iso'))
 
 
-def first_line(text):
+def last_line(text):
     return text.strip().split('\n')[-1] if text.strip() else ''
 
 
@@ -207,7 +176,7 @@ def api_dashboard(query, body):
             targets, _, _, _ = tf.call(team, 'weekly_targets', expenses, settings['monthly_income'], settings['savings_goal'], settings['savings_deadline'])
             current = targets[targets['Status'] != 'Upcoming'].tail(1)
             prediction['this_week'] = records(current)[0] if len(current) else None
-            prediction['message'] = first_line(printed)
+            prediction['message'] = last_line(printed)
             result['savings'] = prediction
         except ValueError as error:
             result['savings_error'] = str(error)
@@ -234,8 +203,8 @@ def api_transactions(query, body):
             status = 'flagged'
         else:
             status = 'matched'
-        rows.append({'date': day, 'vendor': row['vendor'], 'amount': round(float(row['amount']), 2),
-                     'category': row['category'], 'status': status})
+        rows.append({'date': day, 'vendor': clean(row['vendor']) or '', 'amount': round(float(row['amount']), 2),
+                     'category': clean(row['category']) or '', 'status': status})
     return {'transactions': rows, 'connected': True}
 
 
@@ -324,6 +293,8 @@ def save_upload(body):
             raise ValueError('That demo receipt is missing.')
         return path
     name = os.path.basename(body['filename'])
+    if name.lower().split('.')[-1] not in team.RECEIPT_TYPES:
+        raise ValueError('Please choose a JPEG, PNG or PDF of your receipt.')
     path = os.path.join(UPLOAD_DIR, name)
     with open(path, 'wb') as file:
         file.write(base64.b64decode(body['data']))
@@ -376,7 +347,7 @@ def api_save_receipt(query, body):
 
 def api_sync(query, body):
     _, printed, messages, _ = tf.call(team, 'sync_bank_transactions')                     # Matt
-    return {'result': first_line(printed), 'messages': messages}
+    return {'result': last_line(printed), 'messages': messages}
 
 
 def api_connect_bank(query, body):
@@ -384,7 +355,7 @@ def api_connect_bank(query, body):
         return {'result': 'Your bank is already connected.'}
     tf.call(team, 'connect_bank')                                                        # Matt
     _, printed, _, _ = tf.call(team, 'sync_bank_transactions')
-    return {'result': first_line(printed)}
+    return {'result': last_line(printed)}
 
 
 def api_rebuild_demo(query, body):
@@ -476,12 +447,6 @@ def api_choose_folder(query, body):
     return {'folder': folder}
 
 
-def api_ping(query, body):
-    global last_ping
-    last_ping = time.time()
-    return {'ok': True}
-
-
 ROUTES = {
     ('GET', '/api/state'): api_state,
     ('POST', '/api/settings'): api_save_settings,
@@ -501,7 +466,6 @@ ROUTES = {
     ('POST', '/api/wrapped/email'): api_wrapped_email,
     ('POST', '/api/weekly-email'): api_weekly_email,
     ('POST', '/api/choose-folder'): api_choose_folder,
-    ('GET', '/api/ping'): api_ping,
 }
 
 
@@ -519,6 +483,12 @@ def allowed_file(path):
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
+
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            pass   # The window moved to another page before the answer arrived
 
     def send_json(self, data, status=200):
         payload = json.dumps(data, default=lambda value: clean(value) if hasattr(value, 'item') else str(value)).encode('utf-8')
@@ -574,19 +544,3 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.handle_request('POST')
 
-
-def close_when_window_closes(server):
-    # The app window pings every few seconds. When it's closed for a minute, the server stops too.
-    while True:
-        time.sleep(10)
-        if time.time() - last_ping > 60:
-            server.shutdown()
-            return
-
-
-if __name__ == '__main__':
-    server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
-    if '--stay-open' not in sys.argv:
-        threading.Thread(target=close_when_window_closes, args=(server,), daemon=True).start()
-    print(f'Kept is running at http://127.0.0.1:{PORT}', flush=True)
-    server.serve_forever()

@@ -15,6 +15,7 @@ const longDate = (iso) => new Date(String(iso).slice(0, 10) + 'T12:00:00').toLoc
 const monthName = (iso) => new Date(String(iso).slice(0, 7) + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const fixMinus = (text) => String(text ?? '').replace('$-', '-$');   // weekly_targets writes "$-126.14"
 
 const CATEGORY_COLORS = {
   Groceries: '#22C55E', School: '#6366F1', Dining: '#F97316', Gas: '#EAB308', Shopping: '#EC4899',
@@ -40,14 +41,10 @@ const ICON = {
   upload: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>'),
   refresh: svg('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
-  calendar: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
   trend: svg('<path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/>'),
   wallet: svg('<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>'),
   folder: svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'),
   x: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
-  play: svg('<path d="M6 4l14 8-14 8z" fill="currentColor"/>'),
-  moon: svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
-  code: svg('<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>'),
 };
 
 const PAGES = {
@@ -81,6 +78,20 @@ async function api(path, body) {
   (data.messages || []).forEach((m) => toast(m.title, m.message));
   if (data.error) throw new Error(data.error);
   return data;
+}
+
+// Run a button's action: disable it while it works, show any error, then turn it back on
+async function busy(button, work, label = '') {
+  const old = button.innerHTML;
+  button.disabled = true;
+  if (label) button.innerHTML = `<div class="spinner dark"></div> ${label}`;
+  try {
+    await work();
+  } catch (error) {
+    toast('Something went wrong', error.message, 'error');
+  } finally {
+    if (button.isConnected) { button.disabled = false; button.innerHTML = old; }
+  }
 }
 
 function fn(name, owner) {
@@ -124,6 +135,7 @@ const rangeLabel = () => ({
 
 function renderRange() {
   const area = $('#range-area');
+  $('.topbar').classList.toggle('has-custom', !!PAGES[S.page].range && S.range.preset === 'custom');
   if (!PAGES[S.page].range) { area.innerHTML = ''; return; }
   const presets = [['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All'], ['custom', 'Custom']];
   area.innerHTML = `
@@ -337,12 +349,13 @@ async function sendWeekly(endDate, button) {
 async function renderHome(el) {
   el.innerHTML = skeleton();
   const d = await api(`/api/dashboard?${rangeQS()}`);
+  if (!el.isConnected) return;   // The user already went to another page
   S.flagCount = d.flagged.length;
   renderNav();
   const name = S.state.settings.name;
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  $('#page-sub').textContent = `${hello}${name ? ', ' + name : ''}. Here’s ${rangeLabel().toLowerCase()}.`;
+  $('#page-sub').textContent = `${hello}${name ? ', ' + name : ''}. Here’s ${rangeLabel().replace(/^(This|All)/, (word) => word.toLowerCase())}.`;
 
   const sv = d.savings;
   const scoreText = !sv ? '' : sv.score >= 4 ? ['ok', 'On track'] : sv.score === 3 ? ['warn', 'Close to pace'] : ['bad', 'Behind pace'];
@@ -431,7 +444,7 @@ async function renderHome(el) {
         <div class="quote">“${esc(week.Motivation)}”</div>
         <p class="muted" style="margin:6px 0 14px">Week ${week.Week} · ${shortDate(week.Start)} – ${shortDate(week.End)} · save ${esc(week['Savings target'])} this week</p>
         <div class="progress"><div data-p="${Math.min(100, parseFloat(week.Progress) || 0)}"></div></div>
-        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:12.5px" class="muted"><span>${esc(week['Estimated savings'])} saved</span><span>${esc(week.Progress)} of target</span></div>
+        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:12.5px" class="muted"><span>${esc(fixMinus(week['Estimated savings']))} saved</span><span>${esc(week.Progress)} of target</span></div>
       </div>
       <div class="card">
         ${fn('send_weekly_email', 'Matt')}
@@ -445,13 +458,13 @@ async function renderHome(el) {
       </div>
     </div>` : ''}`;
 
-  countUp($('#hero-amount'), d.total, (n) => { const [whole, cents] = money(n).split('.'); return `${whole}<span class="cents">.${cents}</span>`; });
-  if (sv) countUp($('#daily-limit'), sv.daily_spending_limit);
-  if (d.forecast) countUp($('#forecast'), d.forecast.expected_spending, (n) => money(n, false));
+  countUp($('#hero-amount', el), d.total, (n) => { const [whole, cents] = money(n).split('.'); return `${whole}<span class="cents">.${cents}</span>`; });
+  if (sv) countUp($('#daily-limit', el), sv.daily_spending_limit);
+  if (d.forecast) countUp($('#forecast', el), d.forecast.expected_spending, (n) => money(n, false));
   animateBars(el);
   wireCommon(el);
   const send = $('#weekly-send', el);
-  if (send) send.onclick = () => sendWeekly($('#weekly-end').value, send);
+  if (send) send.onclick = () => sendWeekly($('#weekly-end', el).value, send);
 }
 
 function wireCommon(el) {
@@ -532,8 +545,8 @@ async function startScan(el, source) {
 
   try {
     const body = source.demo ? { demo: source.demo } : { filename: name, data: await fileToBase64(source.file) };
-    setTimeout(() => { mark(0, 'done'); mark(1, 'on'); }, 700);
-    const result = await api('/api/scan', body);
+    const stepTimer = setTimeout(() => { mark(0, 'done'); mark(1, 'on'); }, 700);
+    const result = await api('/api/scan', body).finally(() => clearTimeout(stepTimer));
     mark(0, 'done'); mark(1, 'done'); mark(2, 'on');
     await sleep(450);
     mark(2, 'done');
@@ -649,11 +662,15 @@ function renderSaved(el, r, vendor) {
 async function renderTransactions(el, params) {
   el.innerHTML = skeleton([60, 500]);
   const data = await api(`/api/transactions?${rangeQS()}`);
+  if (!el.isConnected) return;   // The user already went to another page
   if (!data.connected) {
     el.innerHTML = `<div class="card empty"><div class="big-icon">${ICON.bank}</div><h3>Connect your bank</h3>
       <p>Kept uses Plaid to read your transactions, then checks each one against your receipts.</p>
       <button class="btn primary" id="connect">${ICON.bank} Connect with Plaid</button></div>`;
-    $('#connect', el).onclick = async (e) => { e.target.disabled = true; const r = await api('/api/connect-bank', {}); toast('Bank connected', r.result); await refreshState(); show('transactions'); };
+    $('#connect', el).onclick = (e) => busy(e.currentTarget, async () => {
+      const r = await api('/api/connect-bank', {}); toast('Bank connected', r.result); await refreshState();
+      if (S.page === 'transactions') show('transactions');
+    }, 'Connecting…');
     return;
   }
   const all = data.transactions;
@@ -690,11 +707,10 @@ async function renderTransactions(el, params) {
   draw();
   $$('[data-f]', el).forEach((b) => b.onclick = () => { filter = b.dataset.f; $$('[data-f]', el).forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   $('#q', el).oninput = (e) => { query = e.target.value.toLowerCase(); draw(); };
-  $('#sync', el).onclick = async (e) => {
-    const b = e.currentTarget; b.disabled = true; b.innerHTML = '<div class="spinner dark"></div> Syncing…';
-    try { const r = await api('/api/sync', {}); toast('Bank synced', r.result); await refreshState(); show('transactions'); }
-    catch (error) { toast('Sync failed', error.message, 'error'); b.disabled = false; }
-  };
+  $('#sync', el).onclick = (e) => busy(e.currentTarget, async () => {
+    const r = await api('/api/sync', {}); toast('Bank synced', r.result); await refreshState();
+    if (S.page === 'transactions') show('transactions');
+  }, 'Syncing…');
 }
 
 
@@ -705,6 +721,7 @@ async function renderTransactions(el, params) {
 async function renderReceipts(el) {
   el.innerHTML = skeleton([200, 200]);
   const { receipts } = await api(`/api/receipts?${rangeQS()}`);
+  if (!el.isConnected) return;   // The user already went to another page
   if (!receipts.length) {
     el.innerHTML = `<div class="card empty"><div class="big-icon">${ICON.receipt}</div><h3>No receipts in this range</h3><p>Scan one, or pick a wider date range.</p><button class="btn primary" data-go="scan">Scan a receipt</button></div>`;
     wireCommon(el); return;
@@ -756,6 +773,7 @@ async function renderInsights(el) {
   el.innerHTML = skeleton([360, 220, 400]);
   const year = S.range.end.slice(0, 4);
   const d = await api(`/api/insights?${rangeQS()}&year=${year}`);
+  if (!el.isConnected) return;   // The user already went to another page
   const months = d.monthly;
   const cats = months.length ? Object.keys(months[0]).filter((k) => k !== 'month') : [];
   const totals = months.map((m) => cats.reduce((a, c) => a + (m[c] || 0), 0));
@@ -778,7 +796,7 @@ async function renderInsights(el) {
       ${fn('plot_categories_by_month', 'David')}
       <div class="card-head"><h3>Monthly spending by category · ${year}</h3><div class="spacer"></div>
         ${totals.some((t) => t > 0) ? `<span class="muted" style="font-size:13px">Biggest month: <b style="color:var(--ink)">${esc(months[best].month)}</b> · ${money(totals[best], false)}</span>` : ''}</div>
-      ${months.length ? `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${stack}</svg>
+      ${totals.some((t) => t > 0) ? `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${stack}</svg>
         <div class="legend" style="flex-direction:row; flex-wrap:wrap; gap:16px; margin-top:12px">${cats.map((c) => `<div class="item" style="grid-template-columns:12px auto"><div class="sw" style="background:${colorFor(c)}"></div><div>${esc(c)}</div></div>`).join('')}</div>`
         : '<p class="muted">No spending yet this year.</p>'}
     </div>
@@ -843,6 +861,7 @@ function chartFunction(title) {
 async function renderSavings(el) {
   el.innerHTML = skeleton([280, 400]);
   const d = await api('/api/savings');
+  if (!el.isConnected) return;   // The user already went to another page
   if (!d.ready) {
     el.innerHTML = `<div class="card empty"><div class="big-icon">${ICON.piggy}</div><h3>Set your savings goal</h3><p>${esc(d.error || 'Add your monthly income, goal and deadline to start tracking.')}</p><button class="btn primary" data-go="settings">Set my goal</button></div>`;
     wireCommon(el); return;
@@ -886,7 +905,7 @@ async function renderSavings(el) {
       <div class="week-strip">${d.targets.map((t, i) => `<div class="week-dot ${t.Status === 'On track' ? 'on' : t.Status === 'Behind' ? 'behind' : ''} ${i === currentWeek ? 'now' : ''}" title="Week ${t.Week}: ${esc(t.Status)}"></div>`).join('')}</div>
       <div id="targets-scroll" style="max-height:420px; overflow:auto; margin-top:8px">
         <table class="targets-table"><thead><tr><th>Week</th><th>Dates</th><th>Save this week</th><th>Target so far</th><th>Saved</th><th>Progress</th><th>Status</th><th>Motivation</th></tr></thead>
-        <tbody>${d.targets.map((t, i) => `<tr class="${i === currentWeek ? 'now' : ''}" ${i === currentWeek ? 'id="now-row"' : ''}><td>${t.Week}</td><td>${shortDate(t.Start)} – ${shortDate(t.End)}</td><td>${esc(t['Savings target'])}</td><td>${esc(t['Cumulative target'])}</td><td>${esc(t['Estimated savings']) || '—'}</td>
+        <tbody>${d.targets.map((t, i) => `<tr class="${i === currentWeek ? 'now' : ''}" ${i === currentWeek ? 'id="now-row"' : ''}><td>${t.Week}</td><td>${shortDate(t.Start)} – ${shortDate(t.End)}</td><td>${esc(t['Savings target'])}</td><td>${esc(t['Cumulative target'])}</td><td>${esc(fixMinus(t['Estimated savings'])) || '—'}</td>
           <td>${t.Progress ? `<div class="progress" style="height:8px; width:90px"><div data-p="${Math.min(100, parseFloat(t.Progress))}"></div></div>` : '—'}</td>
           <td>${t.Status === 'Upcoming' ? '<span class="muted">Upcoming</span>' : `<span class="status-pill ${t.Status === 'On track' ? 'ok' : 'bad'}" style="padding:3px 9px">${esc(t.Status)}</span>`}</td><td class="muted">${esc(t.Motivation)}</td></tr>`).join('')}</tbody></table>
       </div>
@@ -908,12 +927,15 @@ const STORY_THEMES = [
   ['#A855F7', '#F43F5E', '#1E0B2E'], ['#0EA5E9', '#10B981', '#061A2B'], ['#FACC15', '#FB7185', '#2A1A05'],
 ];
 
+let wrappedKeys = null;
+
 async function renderWrapped(el, params) {
   const today = new Date(S.state.today + 'T12:00:00');
   const year = Number((params && params.get('year')) || today.getFullYear());
   const month = (params && params.get('month')) || '';
   el.innerHTML = skeleton([520]);
   const d = await api(`/api/wrapped?year=${year}${month ? '&month=' + month : ''}`);
+  if (!el.isConnected) return;   // The user already went to another page
   const monthOptions = ['', ...Array.from({ length: 12 }, (_, i) => String(i + 1))];
   const controls = `
     <div class="toolbar">
@@ -967,6 +989,7 @@ async function renderWrapped(el, params) {
 
   const draw = () => {
     clearTimeout(timer);
+    if (!el.isConnected) return;   // Stop the story's timer after leaving the page
     const card = cards[index];
     const theme = STORY_THEMES[index % STORY_THEMES.length];
     const duration = card.finale ? 0 : card.intro ? 4 : 6.5;
@@ -977,7 +1000,7 @@ async function renderWrapped(el, params) {
         <div class="text">Let’s look back at where your money went. <span class="hl">Tap to start.</span></div>`;
     } else if (card.finale) {
       body = `<div class="heading">Your finale</div>
-        <div class="text" style="margin-bottom:0">You are<br><span class="hl" style="font-size:38px">${esc(d.identity.replace(/^The /, 'The '))}</span></div>
+        <div class="text" style="margin-bottom:0">You are<br><span class="hl" style="font-size:38px">${esc(d.identity)}</span></div>
         <div class="final-actions"><button class="btn big" data-act="tips">${ICON.sparkle} Get my 3 tips</button><button class="btn big alt" data-act="email">${ICON.mail} Email me my Wrapped</button></div>`;
     } else {
       const big = /year in spending|month in spending/i.test(card.heading) ? `<div class="count">${money(d.stats.total, false)}</div>` : '';
@@ -996,7 +1019,10 @@ async function renderWrapped(el, params) {
   };
   const move = (step) => { index = Math.max(0, Math.min(cards.length - 1, index + step)); draw(); };
 
+  let askingClaude = false;
   const getTips = async () => {
+    if (askingClaude) return;   // Already asking Claude (each ask is a paid API call)
+    askingClaude = true;
     const box = $('#tips', el);
     box.innerHTML = '<div class="shimmer"></div><div class="shimmer"></div><div class="shimmer"></div>';
     try {
@@ -1005,6 +1031,8 @@ async function renderWrapped(el, params) {
       box.innerHTML = insights.map((t, i) => `<div class="tip" style="animation-delay:${i * 0.12}s"><div class="n">${i + 1}</div><div>${esc(t)}</div></div>`).join('') || '<p class="muted">Claude didn’t send tips this time. Try again.</p>';
     } catch (error) {
       box.innerHTML = `<p class="bad">${esc(error.message)}</p>`;
+    } finally {
+      askingClaude = false;
     }
   };
   const sendWrapped = async (button) => {
@@ -1023,8 +1051,10 @@ async function renderWrapped(el, params) {
   $('#get-tips', el).onclick = getTips;
   $('#send-wrapped', el).onclick = (e) => sendWrapped(e.currentTarget);
   $$('[data-jump]', el).forEach((c) => c.onclick = () => { index = Number(c.dataset.jump); draw(); });
-  const keys = (e) => { if (S.page !== 'wrapped') return document.removeEventListener('keydown', keys); if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); };
-  document.addEventListener('keydown', keys);
+  // Arrow keys move the story. Only the newest Wrapped page listens (the old listener is taken off first).
+  document.removeEventListener('keydown', wrappedKeys);
+  wrappedKeys = (e) => { if (!el.isConnected) return; if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); };
+  document.addEventListener('keydown', wrappedKeys);
   draw();
 }
 
@@ -1082,9 +1112,9 @@ function renderSettings(el) {
 
       <div class="card">
         ${fn('send_weekly_email', 'Matt')}
-        <h3>Weekly summary</h3><p class="lead">Sent automatically on Saturdays when Kept is open. Send one any time.</p>
+        <h3>Weekly summary</h3><p class="lead">Sent on Saturday mornings by the notebook’s Run the App cell. Send one any time.</p>
         <div style="display:flex; gap:10px; align-items:end">
-          <label class="field" style="flex:1">Week ending<input class="input" type="date" id="weekly-end" value="2026-11-28"></label>
+          <label class="field" style="flex:1">Week ending<input class="input" type="date" id="weekly-end" value="${S.state.today}"></label>
           <button class="btn dark" id="weekly-send">${ICON.mail} Send now</button>
         </div>
         <pre class="email-preview hidden" id="weekly-preview"></pre>
@@ -1103,20 +1133,20 @@ function renderSettings(el) {
       </div>
     </div>`;
 
-  $('#save', el).onclick = async () => {
+  $('#save', el).onclick = (e) => busy(e.currentTarget, async () => {
     const values = {};
     $$('[data-s]', el).forEach((i) => values[i.dataset.s] = i.value.trim());
     await api('/api/settings', values);
     await refreshState();
     toast('Settings saved', 'Your goals and profile are updated.');
-  };
+  });
   $('#choose', el).onclick = async () => { const r = await api('/api/choose-folder', {}); if (r.folder) $('[data-s="receipt_folder"]', el).value = r.folder; };
   $('#demo', el).onchange = async (e) => { await api('/api/settings', { use_demo_data: e.target.checked ? 'yes' : 'no' }); await refreshState(); toast(e.target.checked ? 'Demo receipts on' : 'Demo receipts off'); };
-  $('#rebuild', el).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; const r = await api('/api/demo/rebuild', {}); b.disabled = false; toast('Demo receipts rebuilt', r.result.split('\n')[0]); };
+  $('#rebuild', el).onclick = (e) => busy(e.currentTarget, async () => { const r = await api('/api/demo/rebuild', {}); toast('Demo receipts rebuilt', r.result.split('\n')[0]); }, 'Rebuilding…');
   const sync = $('#sync', el);
-  if (sync) sync.onclick = async () => { sync.disabled = true; const r = await api('/api/sync', {}); toast('Bank synced', r.result); await refreshState(); renderSettings(el); };
+  if (sync) sync.onclick = () => busy(sync, async () => { const r = await api('/api/sync', {}); toast('Bank synced', r.result); await refreshState(); if (el.isConnected) renderSettings(el); }, 'Syncing…');
   const connect = $('#connect', el);
-  if (connect) connect.onclick = async () => { connect.disabled = true; const r = await api('/api/connect-bank', {}); toast('Bank connected', r.result); await refreshState(); renderSettings(el); };
+  if (connect) connect.onclick = () => busy(connect, async () => { const r = await api('/api/connect-bank', {}); toast('Bank connected', r.result); await refreshState(); if (el.isConnected) renderSettings(el); }, 'Connecting…');
   $('#weekly-send', el).onclick = async (e) => {
     const r = await sendWeekly($('#weekly-end', el).value, e.currentTarget);
     if (r) { const pre = $('#weekly-preview', el); pre.textContent = r.preview; pre.classList.remove('hidden'); }
@@ -1158,7 +1188,13 @@ function onboarding() {
     $('#next').onclick = async () => {
       keep();
       if (step < steps.length - 1) { step++; draw(); return; }
-      await api('/api/settings', { ...values, setup_done: 'yes' });
+      $('#next').disabled = true;
+      try {
+        await api('/api/settings', { ...values, setup_done: 'yes' });
+      } catch (error) {
+        $('#next').disabled = false;
+        return toast('Couldn’t save your settings', error.message, 'error');
+      }
       $('#overlay').innerHTML = '';
       await refreshState();
       show(S.page);
@@ -1195,8 +1231,6 @@ async function start() {
   const [page, query] = location.hash.replace('#/', '').split('?');
   await show(page || 'home', new URLSearchParams(query || ''));
   if (S.state.settings.setup_done !== 'yes') onboarding();
-  setInterval(() => fetch('/api/ping').catch(() => {}), 5000);
-  fetch('/api/ping');
 }
 
 start();

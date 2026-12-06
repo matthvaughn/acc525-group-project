@@ -18,7 +18,8 @@ import threading
 import types
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(APP_DIR)
+# The project folder (with the notebook, data and config.py). The built Kept.app is told where it is.
+PROJECT_DIR = os.environ.get('KEPT_PROJECT_DIR', os.path.dirname(APP_DIR))
 NOTEBOOK_FILE = os.path.join(PROJECT_DIR, 'Group Project.ipynb')
 
 # Packages only the notebook needs (Jupyter widgets). The app has its own date range control instead.
@@ -43,6 +44,7 @@ def _capture_show(*args, **kwargs):
     import matplotlib.pyplot as plt
     for number in plt.get_fignums():
         figure = plt.figure(number)
+        _tilt_crowded_labels(figure, plt)
         buffer = io.BytesIO()
         figure.savefig(buffer, format='png', dpi=160, bbox_inches='tight', transparent=False)
         title = ''
@@ -50,6 +52,16 @@ def _capture_show(*args, **kwargs):
             title = figure.axes[0].get_title()
         _charts.append({'title': title, 'png': base64.b64encode(buffer.getvalue()).decode('ascii')})
         plt.close(figure)
+
+
+def _tilt_crowded_labels(figure, plt):
+    # Long x-axis labels (like store names) can run into each other. Tilt them when they do. Looks only.
+    figure.canvas.draw()
+    for axis in figure.axes:
+        labels = [label for label in axis.get_xticklabels() if label.get_text()]
+        boxes = [label.get_window_extent() for label in labels]
+        if any(left.x1 > right.x0 for left, right in zip(boxes, boxes[1:])):
+            plt.setp(labels, rotation=30, ha='right')
 
 
 def _is_definition(node):

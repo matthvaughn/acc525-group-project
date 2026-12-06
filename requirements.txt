@@ -3,3 +3,6 @@ pandas
 matplotlib
 requests
 ipywidgets
+pillow
+pywebview
+pyinstaller
