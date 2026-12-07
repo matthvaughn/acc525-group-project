@@ -179,6 +179,7 @@ function go(page) { location.hash = '#/' + page; }
 async function show(page, extra) {
   if (!PAGES[page]) page = 'home';
   S.page = page;
+  if (page !== 'wrapped') wrappedMusic.stop();   // music only plays on the Wrapped page
   renderNav();
   renderRange();
   $('#page-title').textContent = PAGES[page].title;
@@ -918,6 +919,134 @@ async function renderSavings(el) {
 
 
 // --------------------------------------------------
+// Wrapped music
+// --------------------------------------------------
+
+// Soft background music for the Wrapped story, made right here with the Web Audio API (no sound files).
+// A slow, quiet chord loop plays only while the Wrapped page is open and the app is in front,
+// and each new card gets a gentle chime. The speaker button on the story mutes it (Kept remembers).
+
+const SOUND_ON = svg('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>');
+const SOUND_OFF = svg('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>');
+
+const wrappedMusic = (() => {
+  // Four chords (Cmaj9, Am9, Fmaj9, G6), as note frequencies in Hz, lowest first
+  const CHORDS = [
+    [130.81, 196.00, 246.94, 293.66, 329.63],
+    [110.00, 164.81, 196.00, 246.94, 261.63],
+    [87.31, 174.61, 220.00, 261.63, 329.63],
+    [98.00, 146.83, 196.00, 246.94, 329.63],
+  ];
+  const BAR = 5;          // seconds per chord
+  const VOLUME = 1.6;     // overall loudness (still soft, under the presenter's voice)
+  let ctx = null, out = null, bus = null, timer = null, nextTime = 0, step = 0, playing = false;
+
+  const muted = () => localStorage.getItem('kept-wrapped-muted') === '1';
+
+  const setup = () => {
+    if (ctx) return true;
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return false;
+    ctx = new Context();
+    // Soft tone (low-pass filter) plus a light echo for a little space
+    out = ctx.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = 2200;
+    const echo = ctx.createDelay(); echo.delayTime.value = 0.42;
+    const feedback = ctx.createGain(); feedback.gain.value = 0.25;
+    const wet = ctx.createGain(); wet.gain.value = 0.2;
+    out.connect(ctx.destination);
+    out.connect(echo); echo.connect(feedback); feedback.connect(echo); echo.connect(wet); wet.connect(ctx.destination);
+    return true;
+  };
+
+  // A held chord that swells in and fades out
+  const pad = (notes, t) => {
+    notes.forEach((freq, i) => {
+      [-5, 5].forEach((detune) => {   // two slightly detuned voices per note sound warmer
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freq; osc.detune.value = detune;
+        const peak = i === 0 ? 0.045 : 0.016;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(peak, t + 1.8);
+        gain.gain.setValueAtTime(peak, t + BAR - 0.4);
+        gain.gain.linearRampToValueAtTime(0, t + BAR + 1.4);
+        osc.connect(gain); gain.connect(bus);
+        osc.start(t); osc.stop(t + BAR + 1.5);
+      });
+    });
+  };
+
+  // A soft bell note
+  const bell = (freq, t, volume, length) => {
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(volume, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(gain); gain.connect(bus);
+    osc.start(t); osc.stop(t + length + 0.05);
+  };
+
+  // Plan the next few seconds of music (runs twice a second while playing)
+  const plan = () => {
+    while (nextTime < ctx.currentTime + 1.5) {
+      const notes = CHORDS[step % CHORDS.length];
+      pad(notes, nextTime);
+      bell(notes[4] * 2, nextTime + 0.7, 0.016, 2.6);    // a quiet two-note melody on top
+      bell(notes[3] * 2, nextTime + 2.8, 0.012, 2.6);
+      nextTime += BAR; step++;
+    }
+  };
+
+  return {
+    playing: () => playing,
+    start() {
+      if (playing || muted() || document.hidden || S.page !== 'wrapped' || !setup()) return;
+      ctx.resume();
+      if (ctx.state !== 'running') {   // The Mac only allows sound after a click or key press
+        ctx.onstatechange = () => { if (ctx.state === 'running' && !playing) wrappedMusic.start(); };
+        return;
+      }
+      playing = true;
+      bus = ctx.createGain(); bus.connect(out);   // a fresh bus each time, so stopped notes never come back
+      bus.gain.setValueAtTime(0, ctx.currentTime);
+      bus.gain.linearRampToValueAtTime(VOLUME, ctx.currentTime + 3);   // fade in
+      nextTime = ctx.currentTime + 0.1; step = 0;
+      plan(); timer = setInterval(plan, 500);
+    },
+    stop() {
+      if (!playing) return;
+      playing = false;
+      clearInterval(timer);
+      const old = bus, now = ctx.currentTime;
+      old.gain.cancelScheduledValues(now);
+      old.gain.setValueAtTime(old.gain.value, now);
+      old.gain.linearRampToValueAtTime(0, now + 0.8);   // fade out
+      setTimeout(() => { old.disconnect(); if (!playing) ctx.suspend(); }, 1000);
+    },
+    // A gentle chime when the story moves to a new card (a short rising run for the finale)
+    chime(finale) {
+      if (!playing) return;
+      const t = ctx.currentTime + 0.02;
+      if (finale) [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, t + i * 0.13, 0.035, 2.2));
+      else { bell(1318.5, t, 0.03, 1.4); bell(1975.5, t + 0.07, 0.015, 1.2); }
+    },
+    toggle() {
+      localStorage.setItem('kept-wrapped-muted', muted() ? '' : '1');
+      if (muted()) this.stop(); else this.start();
+      return !muted();
+    },
+    muted,
+  };
+})();
+
+// Music only plays on the Wrapped page, and only while the app is in front
+document.addEventListener('visibilitychange', () => (document.hidden ? wrappedMusic.stop() : wrappedMusic.start()));
+// The first click or key press on the Wrapped page is what lets the Mac play sound
+['pointerdown', 'keydown'].forEach((type) => document.addEventListener(type, () => wrappedMusic.start()));
+
+
+// --------------------------------------------------
 // Wrapped
 // --------------------------------------------------
 
@@ -1012,12 +1141,24 @@ async function renderWrapped(el, params) {
       <div class="blob" style="width:220px; height:220px; background:${theme[1]}; top:30%; left:-60px"></div>
       <div class="bars">${cards.map((_, i) => `<div class="${i < index ? 'done' : i === index ? 'now' : ''}" style="--dur:${duration}s"><i></i></div>`).join('')}</div>
       <div class="inner"><div class="brand"><img src="icon.png" alt="">KEPT WRAPPED</div>${body}</div>
-      ${card.finale ? '' : '<div class="tap left" data-tap="-1"></div><div class="tap right" data-tap="1"></div>'}`;
+      ${card.finale ? '' : '<div class="tap left" data-tap="-1"></div><div class="tap right" data-tap="1"></div>'}
+      <button class="sound" id="sound" title="${wrappedMusic.muted() ? 'Play music' : 'Mute music'}" aria-label="${wrappedMusic.muted() ? 'Play music' : 'Mute music'}">${wrappedMusic.muted() ? SOUND_OFF : SOUND_ON}</button>`;
+    $('#sound', story).onclick = (e) => {
+      e.stopPropagation();
+      const button = e.currentTarget, on = wrappedMusic.toggle();
+      button.innerHTML = on ? SOUND_ON : SOUND_OFF;
+      button.title = on ? 'Mute music' : 'Play music';
+      button.setAttribute('aria-label', button.title);
+    };
     $$('[data-tap]', story).forEach((t) => t.onclick = () => move(Number(t.dataset.tap)));
     $$('[data-act]', story).forEach((b) => b.onclick = () => (b.dataset.act === 'tips' ? getTips() : sendWrapped(b)));
     if (duration) timer = setTimeout(() => move(1), duration * 1000);
   };
-  const move = (step) => { index = Math.max(0, Math.min(cards.length - 1, index + step)); draw(); };
+  const move = (step) => {
+    const next = Math.max(0, Math.min(cards.length - 1, index + step));
+    if (next !== index) wrappedMusic.chime(cards[next].finale);
+    index = next; draw();
+  };
 
   let askingClaude = false;
   const getTips = async () => {
@@ -1050,12 +1191,13 @@ async function renderWrapped(el, params) {
 
   $('#get-tips', el).onclick = getTips;
   $('#send-wrapped', el).onclick = (e) => sendWrapped(e.currentTarget);
-  $$('[data-jump]', el).forEach((c) => c.onclick = () => { index = Number(c.dataset.jump); draw(); });
+  $$('[data-jump]', el).forEach((c) => c.onclick = () => { index = Number(c.dataset.jump); wrappedMusic.chime(cards[index].finale); draw(); });
   // Arrow keys move the story. Only the newest Wrapped page listens (the old listener is taken off first).
   document.removeEventListener('keydown', wrappedKeys);
   wrappedKeys = (e) => { if (!el.isConnected) return; if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); };
   document.addEventListener('keydown', wrappedKeys);
   draw();
+  wrappedMusic.start();
 }
 
 

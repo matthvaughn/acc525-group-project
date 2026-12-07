@@ -442,6 +442,13 @@ body.dark .chart-gallery img, body.dark .lightbox img { filter: invert(.92) hue-
 .story .bars div i { display: block; height: 100%; width: 0; background: white; }
 .story .bars div.done i { width: 100%; }
 .story .bars div.now i { animation: fill var(--dur, 6s) linear forwards; }
+.story .sound {
+  position: absolute; top: 26px; right: 16px; z-index: 4; width: 32px; height: 32px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; color: white; background: rgba(255,255,255,.16);
+  backdrop-filter: blur(6px); transition: background .2s ease;
+}
+.story .sound:hover { background: rgba(255,255,255,.28); }
+.story .sound svg { width: 16px; height: 16px; }
 @keyframes fill { to { width: 100%; } }
 .story .inner { position: absolute; inset: 0; padding: 54px 30px 34px; display: flex; flex-direction: column; z-index: 2; }
 .story .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; letter-spacing: .02em; opacity: .9; }
